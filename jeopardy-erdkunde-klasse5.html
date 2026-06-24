@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Erdkunde Jeopardy – Klasse 5</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #10141F;
+    font-family: system-ui, Arial, sans-serif;
+    color: #fff;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.6rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #FFD166;
+    padding: 12px 0 4px;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #aaa;
+    margin-bottom: 18px;
+  }
+
+  /* SCOREBOARD */
+  .scoreboard {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-bottom: 20px;
+  }
+
+  .team-box {
+    background: #1a2035;
+    border-radius: 12px;
+    padding: 10px 28px;
+    text-align: center;
+    min-width: 140px;
+    border: 2px solid #2a3050;
+  }
+
+  .team-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #aaa;
+    margin-bottom: 4px;
+  }
+
+  .team-score {
+    font-size: 2rem;
+    font-weight: 700;
+  }
+
+  #score-a { color: #7AE582; }
+  #score-b { color: #FF7F50; }
+
+  /* GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    max-width: 900px;
+    margin: 0 auto 20px;
+  }
+
+  .cat-header {
+    border-radius: 10px;
+    padding: 10px 6px;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+  }
+
+  .cat-0 { background: #2EC4B6; color: #0a1a18; }
+  .cat-1 { background: #FF7F50; color: #1a0a00; }
+  .cat-2 { background: #B388EB; color: #0f0020; }
+  .cat-3 { background: #7AE582; color: #001a05; }
+  .cat-4 { background: #FFD166; color: #1a1000; }
+
+  .card {
+    background: #1e2640;
+    border-radius: 10px;
+    text-align: center;
+    padding: 18px 6px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 2px solid #2a3a5a;
+    transition: transform 0.1s, background 0.2s;
+    color: #FFD166;
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card:hover { transform: scale(1.04); background: #243060; }
+
+  .card.used {
+    background: #141824;
+    color: #333;
+    border-color: #1e2233;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  /* OVERLAY */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.82);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .overlay.active { display: flex; }
+
+  .popup {
+    background: #1a2035;
+    border-radius: 16px;
+    max-width: 560px;
+    width: 100%;
+    padding: 28px 24px 24px;
+    border: 2px solid #2a3a5a;
+    position: relative;
+  }
+
+  .popup-meta {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #aaa;
+    margin-bottom: 8px;
+  }
+
+  .popup-points {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #FFD166;
+    margin-bottom: 14px;
+  }
+
+  .popup-question {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: #dde4ff;
+    margin-bottom: 20px;
+  }
+
+  .btn-show-answer {
+    background: #2EC4B6;
+    color: #0a1a18;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 20px;
+    width: 100%;
+  }
+
+  .btn-show-answer:hover { background: #25a89d; }
+
+  .answer-block {
+    display: none;
+    background: #0f1626;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: #b8c8ff;
+    border-left: 3px solid #2EC4B6;
+  }
+
+  .answer-block.visible { display: block; }
+
+  .answer-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #2EC4B6;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .point-buttons {
+    display: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .point-buttons.visible { display: grid; }
+
+  .pbtn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.3;
+  }
+
+  .pbtn-ar { background: #7AE582; color: #001a05; }
+  .pbtn-af { background: #e05555; color: #fff; }
+  .pbtn-br { background: #FF7F50; color: #1a0a00; }
+  .pbtn-bf { background: #9b3b3b; color: #fff; }
+
+  .pbtn:hover { opacity: 0.88; }
+
+  /* RESET */
+  .reset-area {
+    text-align: center;
+    margin-top: 10px;
+  }
+
+  .btn-reset {
+    background: transparent;
+    border: 1px solid #444;
+    color: #888;
+    border-radius: 8px;
+    padding: 7px 20px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .btn-reset:hover { border-color: #aaa; color: #ccc; }
+
+  /* CONFIRM DIALOG */
+  .confirm-dialog {
+    background: #1a2035;
+    border-radius: 14px;
+    border: 2px solid #2a3a5a;
+    padding: 28px 24px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .confirm-dialog p {
+    font-size: 1rem;
+    margin-bottom: 20px;
+    color: #dde4ff;
+    line-height: 1.5;
+  }
+
+  .confirm-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .btn-confirm-yes {
+    background: #e05555;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 22px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-confirm-no {
+    background: #2a3a5a;
+    color: #ccc;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 22px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h1>🌍 Erdkunde Jeopardy</h1>
+<p class="subtitle">Klasse 5 · Realschule · NRW</p>
+
+<div class="scoreboard">
+  <div class="team-box">
+    <div class="team-label">Team A</div>
+    <div class="team-score" id="score-a">0</div>
+  </div>
+  <div class="team-box">
+    <div class="team-label">Team B</div>
+    <div class="team-score" id="score-b">0</div>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="reset-area">
+  <button class="btn-reset" onclick="askReset()">↺ Neu starten</button>
+</div>
+
+<!-- Frage-Popup -->
+<div class="overlay" id="overlay">
+  <div class="popup" id="popup">
+    <div class="popup-meta" id="popup-meta"></div>
+    <div class="popup-points" id="popup-points"></div>
+    <div class="popup-question" id="popup-question"></div>
+    <button class="btn-show-answer" id="btn-show" onclick="showAnswer()">Antwort anzeigen</button>
+    <div class="answer-block" id="answer-block">
+      <div class="answer-label">Musterlösung</div>
+      <div id="answer-text"></div>
+    </div>
+    <div class="point-buttons" id="point-buttons">
+      <button class="pbtn pbtn-ar" onclick="award('A', true)">✔ Team A richtig</button>
+      <button class="pbtn pbtn-af" onclick="award('A', false)">✘ Team A falsch</button>
+      <button class="pbtn pbtn-br" onclick="award('B', true)">✔ Team B richtig</button>
+      <button class="pbtn pbtn-bf" onclick="award('B', false)">✘ Team B falsch</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset-Bestätigungsdialog -->
+<div class="overlay" id="confirm-overlay">
+  <div class="confirm-dialog">
+    <p>Möchtest du das Spiel wirklich neu starten? Alle Punkte werden zurückgesetzt.</p>
+    <div class="confirm-buttons">
+      <button class="btn-confirm-yes" onclick="doReset()">Ja, neu starten</button>
+      <button class="btn-confirm-no" onclick="closeConfirm()">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var categories = [
+  "Erde im Weltall",
+  "Karten",
+  "Stadt & Land",
+  "Deutschland",
+  "Deutschland & Europa"
+];
+
+var questions = [
+  // Kategorie 0: Unsere Erde im Weltall
+  [
+    {
+      q: "Was ist die Erde – ein Stern, ein Planet oder ein Mond?",
+      a: "Die Erde ist ein Planet. Sie gehört zu unserem Sonnensystem und dreht sich um die Sonne. Im Gegensatz zu einem Stern leuchtet sie nicht selbst, sondern reflektiert das Licht der Sonne."
+    },
+    {
+      q: "Wie viele Planeten gehören zu unserem Sonnensystem, und wie heißen sie in der richtigen Reihenfolge von der Sonne aus?",
+      a: "Es gibt 8 Planeten: Merkur, Venus, Erde, Mars, Jupiter, Saturn, Uranus und Neptun. Eine Merkhilfe: „Mein Vater erklärt mir jeden Sonntag unseren Nachthimmel.""
+    },
+    {
+      q: "Die Erde dreht sich einmal um die Sonne. Wie lange dauert das, und wie nennen wir diesen Zeitraum?",
+      a: "Die Erde braucht ca. 365 Tage (genau: 365,25 Tage) für eine Umdrehung um die Sonne. Diesen Zeitraum nennen wir ein Jahr. Weil die 0,25 Tage sich über 4 Jahre ansammeln, gibt es alle 4 Jahre ein Schaltjahr mit 366 Tagen."
+    },
+    {
+      q: "Erkläre, warum es auf der Erde Tag und Nacht gibt.",
+      a: "Die Erde dreht sich innerhalb von 24 Stunden einmal um ihre eigene Achse (Erdrotation). Die Seite, die gerade zur Sonne zeigt, hat Tag – die abgewandte Seite hat Nacht. Deshalb wird es in Deutschland dunkel, wenn die USA Mittag hat."
+    },
+    {
+      q: "Was sind die Jahreszeiten, und wodurch entstehen sie? Erkläre den Zusammenhang mit der Neigung der Erdachse.",
+      a: "Die Jahreszeiten (Frühling, Sommer, Herbst, Winter) entstehen durch die Neigung der Erdachse um 23,5°. Im Sommer ist die Nordhalbkugel der Sonne zugeneigt – die Sonnenstrahlen treffen steiler auf und erwärmen die Erde stärker. Im Winter ist es umgekehrt: Die Strahlen sind flacher und erwärmen weniger. Gleichzeitig sind die Tage im Sommer länger als im Winter."
+    }
+  ],
+  // Kategorie 1: Karten
+  [
+    {
+      q: "Was zeigt eine Landkarte?",
+      a: "Eine Landkarte zeigt die Erdoberfläche oder einen Teil davon von oben aus der Vogelperspektive. Sie kann Länder, Städte, Flüsse, Berge, Straßen und vieles mehr zeigen – aber immer stark vereinfacht und verkleinert."
+    },
+    {
+      q: "Was versteht man unter dem Maßstab einer Karte? Erkläre es an einem Beispiel.",
+      a: "Der Maßstab gibt an, wie stark die Karte verkleinert wurde. Ein Maßstab von 1:100.000 bedeutet: 1 cm auf der Karte entspricht 100.000 cm (= 1 km) in der Wirklichkeit. Je kleiner die erste Zahl im Verhältnis, desto mehr Details zeigt die Karte (großmaßstäbig = viel Detail)."
+    },
+    {
+      q: "Wofür stehen die Abkürzungen N, S, O, W auf einer Karte? Was ist die Himmelsrichtung, die genau zwischen N und O liegt?",
+      a: "N = Norden, S = Süden, O = Osten (auch E für East), W = Westen. Die Himmelsrichtung zwischen N und O ist Nordost (NO). Auf einer Karte zeigt Norden meistens nach oben."
+    },
+    {
+      q: "Was sind Höhenlinien auf einer Karte? Was bedeutet es, wenn viele Linien eng beieinander liegen?",
+      a: "Höhenlinien (auch Isohypsen) verbinden alle Punkte gleicher Höhe über dem Meeresspiegel. Liegen die Linien eng zusammen, ist das Gelände steil – die Höhe ändert sich auf kurzer Strecke stark. Liegen sie weit auseinander, ist das Gelände flach."
+    },
+    {
+      q: "Erkläre den Unterschied zwischen einem Atlas, einer Straßenkarte und einem Stadtplan. Wofür eignet sich jeweils welches Werk?",
+      a: "Ein Atlas ist eine Sammlung vieler Karten, z. B. Weltkarten, Länderkarten, Klimakarten – er eignet sich zum Nachschlagen und für den Unterricht. Eine Straßenkarte zeigt Straßen und Routen zwischen Orten – nützlich für Autofahrten. Ein Stadtplan zeigt einzelne Straßen und Gebäude innerhalb einer Stadt sehr genau – nützlich, um sich vor Ort zu orientieren."
+    }
+  ],
+  // Kategorie 2: Leben in der Stadt und auf dem Land
+  [
+    {
+      q: "Nenne zwei typische Merkmale einer Stadt.",
+      a: "Typische Merkmale einer Stadt sind: viele Menschen wohnen auf engem Raum (hohe Bevölkerungsdichte), es gibt viele Gebäude wie Hochhäuser, Geschäfte, Schulen und Krankenhäuser, gute Verkehrsanbindung (Bus, Bahn, Straßen) und eine Stadtverwaltung."
+    },
+    {
+      q: "Was ist der Unterschied zwischen einem Dorf und einer Stadt? Nenne jeweils ein Beispiel.",
+      a: "Ein Dorf hat weniger Einwohner (meist unter 5.000), weniger Infrastruktur und ist oft von Landwirtschaft geprägt – Beispiel: Haltern am See (war früher ein Dorf). Eine Stadt hat mehr Einwohner, mehr Angebote (Einkaufen, Kultur, Ärzte) und dichtere Bebauung – Beispiel: Bochum."
+    },
+    {
+      q: "Warum ziehen viele Menschen vom Land in die Stadt? Nenne mindestens drei Gründe.",
+      a: "Menschen ziehen in die Stadt, weil: 1. Es dort mehr Arbeitsplätze gibt. 2. Schulen, Ärzte und Einkaufsmöglichkeiten gut erreichbar sind. 3. Es mehr Freizeitangebote gibt (Kino, Theater, Sport). 4. Öffentliche Verkehrsmittel die Mobilität erleichtern. Dieser Prozess heißt Urbanisierung."
+    },
+    {
+      q: "Was versteht man unter dem Begriff „Suburbanisierung"? Was ist die Folge für Städte und Dörfer?",
+      a: "Suburbanisierung bedeutet, dass Menschen aus der Stadt ins Umland (Vorort, Randgebiet) ziehen – oft weil sie sich dort ein Haus mit Garten leisten können. Für die Stadt bedeutet das: Die Einwohnerzahl sinkt. Für die Dörfer im Umland: Sie wachsen, es werden mehr Häuser und Straßen gebaut, aber auch mehr Pendler fahren täglich in die Stadt."
+    },
+    {
+      q: "Erkläre, was „Infrastruktur" bedeutet, und nenne je zwei Beispiele für gute Infrastruktur in einer Stadt und für schwache Infrastruktur auf dem Land.",
+      a: "Infrastruktur bezeichnet alle Einrichtungen und Anlagen, die das Leben einer Gemeinschaft ermöglichen. In der Stadt: gut ausgebautes ÖPNV-Netz (Bus, U-Bahn), Krankenhäuser, Schulen, Supermärkte. Auf dem Land kann es fehlen an: regelmäßigem Busverkehr, Ärzten (Landarztmangel), schnellem Internet (fehlender Breitbandausbau)."
+    }
+  ],
+  // Kategorie 3: Deutschland im Überblick
+  [
+    {
+      q: "Wie heißt die Hauptstadt Deutschlands, und in welchem Bundesland liegt sie?",
+      a: "Die Hauptstadt Deutschlands ist Berlin. Berlin ist gleichzeitig auch ein eigenes Bundesland – es ist also ein Stadtstaat, genau wie Hamburg und Bremen."
+    },
+    {
+      q: "Wie viele Bundesländer hat Deutschland, und wie heißen die drei Stadtstaaten?",
+      a: "Deutschland hat 16 Bundesländer. Die drei Stadtstaaten – also Bundesländer, die nur aus einer Stadt bestehen – sind: Berlin, Hamburg und Bremen. Die übrigen 13 Länder sind Flächenländer."
+    },
+    {
+      q: "Nenne die drei wichtigsten Flüsse Deutschlands und erkläre, in welches Meer oder welchen Ozean sie münden.",
+      a: "Die drei wichtigsten Flüsse Deutschlands sind: 1. Rhein – mündet in die Nordsee (Niederlande). 2. Elbe – mündet in die Nordsee (bei Hamburg/Cuxhaven). 3. Donau – fließt nach Osten und mündet ins Schwarze Meer (Rumänien). Deutschland liegt also an der Wasserscheide zwischen Nordsee und Schwarzem Meer."
+    },
+    {
+      q: "Beschreibe die Landschaftszonen Deutschlands von Norden nach Süden.",
+      a: "Von Nord nach Süd gliedert sich Deutschland in: 1. Norddeutsches Tiefland – flach, viel Ackerfläche, Küste im Norden. 2. Mittelgebirge – z. B. Sauerland, Harz, Schwarzwald, Eifel – hügelig, bis ca. 1.500 m. 3. Alpenvorland – hügeliges Vorland südlich der Donau. 4. Alpen – im äußersten Süden (Bayern), höchster Berg: Zugspitze (2.962 m)."
+    },
+    {
+      q: "Wie viele Einwohner hat Deutschland ungefähr, und welches sind die drei größten Städte nach Einwohnerzahl?",
+      a: "Deutschland hat ca. 84 Millionen Einwohner (Stand 2023). Die drei größten Städte sind: 1. Berlin (ca. 3,7 Mio.), 2. Hamburg (ca. 1,9 Mio.), 3. München (ca. 1,5 Mio.). Deutschland ist damit das bevölkerungsreichste Land der Europäischen Union."
+    }
+  ],
+  // Kategorie 4: Deutschland und Europa
+  [
+    {
+      q: "Auf welchem Kontinent liegt Europa, und nenne drei Länder, die Nachbarn von Deutschland sind.",
+      a: "Europa ist ein Kontinent. Deutschland grenzt an 9 Nachbarländer, darunter: Frankreich, Polen und die Niederlande (weitere: Dänemark, Tschechien, Österreich, Schweiz, Luxemburg, Belgien)."
+    },
+    {
+      q: "Was ist die Europäische Union (EU), und wie viele Mitgliedsländer hat sie?",
+      a: "Die Europäische Union (EU) ist ein Zusammenschluss von demokratischen Staaten in Europa. Sie arbeiten zusammen in Wirtschaft, Politik und vielen anderen Bereichen. Die EU hat 27 Mitgliedsstaaten (Stand 2024). Deutschland ist Gründungsmitglied. Das Vereinigte Königreich (Großbritannien) ist 2020 ausgetreten (Brexit)."
+    },
+    {
+      q: "Was ist der Euro, und welche europäischen Länder benutzen ihn NICHT?",
+      a: "Der Euro (€) ist die gemeinsame Währung der Eurozone – 20 von 27 EU-Staaten nutzen ihn. Länder innerhalb der EU, die den Euro nicht nutzen: z. B. Schweden (Krone), Polen (Zloty), Ungarn (Forint), Dänemark (Krone). Nicht-EU-Länder wie die Schweiz, Norwegen oder das UK haben ebenfalls eigene Währungen."
+    },
+    {
+      q: "Was versteht man unter dem Begriff „Schengen-Raum"? Welchen Vorteil hat er für Reisende?",
+      a: "Der Schengen-Raum ist ein Gebiet aus 29 europäischen Ländern, in dem Menschen ohne Passkontrollen an den Grenzen reisen dürfen. Wer einmal in den Schengen-Raum eingereist ist, kann z. B. von Deutschland nach Frankreich fahren, ohne seinen Pass vorzuzeigen. Das erleichtert Reisen, den Handel und das Leben für Pendler, die in einem anderen Land arbeiten."
+    },
+    {
+      q: "Erkläre drei wichtige Dinge, die die EU für ihre Bürgerinnen und Bürger tut – und nenne auch einen Kritikpunkt an der EU.",
+      a: "Die EU: 1. Sichert Frieden – seit ihrer Gründung gab es keinen Krieg zwischen Mitgliedsstaaten. 2. Ermöglicht Reise- und Arbeitsfreiheit – EU-Bürger können in jedem Mitgliedsstaat arbeiten und wohnen. 3. Schützt Verbraucher – z. B. durch Lebensmittelstandards und Datenschutzregeln (DSGVO). Kritikpunkt: Manche Menschen finden, die EU hat zu viel Macht und greift zu stark in die Politik der einzelnen Länder ein (Stichwort: Souveränität)."
+    }
+  ]
+];
+
+var scoreA = 0;
+var scoreB = 0;
+var currentPoints = 0;
+var currentCardEl = null;
+
+var buildGrid = function() {
+  var grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  for (var c = 0; c < 5; c++) {
+    var header = document.createElement('div');
+    header.className = 'cat-header cat-' + c;
+    header.textContent = categories[c];
+    grid.appendChild(header);
+  }
+
+  for (var r = 0; r < 5; r++) {
+    for (var c = 0; c < 5; c++) {
+      (function(row, col) {
+        var pts = (row + 1) * 100;
+        var card = document.createElement('div');
+        card.className = 'card';
+        card.id = 'card-' + col + '-' + row;
+        card.textContent = pts;
+        card.onclick = function() { openCard(col, row, card); };
+        grid.appendChild(card);
+      })(r, c);
+    }
+  }
+};
+
+var openCard = function(col, row, el) {
+  currentPoints = (row + 1) * 100;
+  currentCardEl = el;
+
+  document.getElementById('popup-meta').textContent = categories[col];
+  document.getElementById('popup-points').textContent = currentPoints + ' Punkte';
+  document.getElementById('popup-question').textContent = questions[col][row].q;
+  document.getElementById('answer-text').textContent = questions[col][row].a;
+
+  document.getElementById('answer-block').className = 'answer-block';
+  document.getElementById('point-buttons').className = 'point-buttons';
+  document.getElementById('btn-show').style.display = 'block';
+
+  document.getElementById('overlay').className = 'overlay active';
+};
+
+var showAnswer = function() {
+  document.getElementById('answer-block').className = 'answer-block visible';
+  document.getElementById('point-buttons').className = 'point-buttons visible';
+  document.getElementById('btn-show').style.display = 'none';
+};
+
+var award = function(team, correct) {
+  var change = correct ? currentPoints : -currentPoints;
+  if (team === 'A') {
+    scoreA = scoreA + change;
+    if (scoreA < 0) scoreA = 0;
+    document.getElementById('score-a').textContent = scoreA;
+  } else {
+    scoreB = scoreB + change;
+    if (scoreB < 0) scoreB = 0;
+    document.getElementById('score-b').textContent = scoreB;
+  }
+  currentCardEl.className = 'card used';
+  currentCardEl.textContent = '✓';
+  document.getElementById('overlay').className = 'overlay';
+};
+
+var askReset = function() {
+  document.getElementById('confirm-overlay').className = 'overlay active';
+};
+
+var closeConfirm = function() {
+  document.getElementById('confirm-overlay').className = 'overlay';
+};
+
+var doReset = function() {
+  scoreA = 0;
+  scoreB = 0;
+  document.getElementById('score-a').textContent = '0';
+  document.getElementById('score-b').textContent = '0';
+  document.getElementById('confirm-overlay').className = 'overlay';
+  buildGrid();
+};
+
+buildGrid();
+</script>
+</body>
+</html>
